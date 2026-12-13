@@ -24,7 +24,7 @@ def day_range(days_offset=0, date: datetime | None = None):
         tuple: (开始时间, 结束时间)
     """
     if date is None:
-        date = utcnow()
+        date = utcnow().astimezone()
 
     target_date = date + timedelta(days=days_offset)
     start = target_date.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -48,7 +48,7 @@ def tormorrow():
 def week_range(week_offset: int = 0, date: datetime | None = None):
     """获取指定周的起止时间范围"""
     if date is None:
-        date = utcnow()
+        date = utcnow().astimezone()
     monday = date - timedelta(days=date.weekday()) + timedelta(weeks=week_offset)
     sunday = monday + timedelta(days=6)
     return monday.replace(hour=0, minute=0, second=0, microsecond=0), sunday.replace(
@@ -67,7 +67,7 @@ def lastweek():
 def month_range(month_offset: int = 0, date: datetime | None = None):
     """获取指定周的起止时间范围"""
     if date is None:
-        date = utcnow()
+        date = utcnow().astimezone()
     if month_offset != 0:
         date = date + relativedelta(months=month_offset)
 
@@ -92,3 +92,7 @@ def lastmonth():
 
 def nextmonth():
     return month_range(1)
+
+
+def fromtimestamp(value: float, tz=UTC):
+    return datetime.fromtimestamp(value, tz=tz)

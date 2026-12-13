@@ -1,11 +1,11 @@
 import os
 import shutil
-from datetime import datetime
 from pathlib import Path
 
 from loguru import logger
 
 from pystonic.infra.storage.objects import FilePath
+from pystonic.utils import dateutil
 
 
 class LocalStorage:
@@ -32,8 +32,8 @@ class LocalStorage:
                 path=abs_path.relative_to(self.root).as_posix(),
                 is_dir=abs_path.is_dir(),
                 size=abs_path.stat().st_size,
-                modify_time=datetime.fromtimestamp(abs_path.stat().st_mtime),
-                create_time=datetime.fromtimestamp(abs_path.stat().st_ctime),
+                create_time=dateutil.fromtimestamp(abs_path.stat().st_ctime),
+                modify_time=dateutil.fromtimestamp(abs_path.stat().st_mtime),
             )
 
         return [_make_file(x) for x in os.listdir(list_path)]
@@ -42,13 +42,16 @@ class LocalStorage:
         abs_path = self._resolve(path)
         if not abs_path.exists():
             raise FileNotFoundError(f"file/path {path} not exists")
+        stat_info = abs_path.stat()
         return FilePath(
             name=abs_path.name,
-            path=path,
+            path=str(path),
             is_dir=abs_path.is_dir(),
-            size=abs_path.stat().st_size,
-            create_time=datetime.fromtimestamp(abs_path.stat().st_ctime),
-            modify_time=datetime.fromtimestamp(abs_path.stat().st_mtime),
+            size=stat_info.st_size,
+            create_time=dateutil.fromtimestamp(
+                getattr(stat_info, 'st_birthtime', stat_info.st_ctime),
+            ),
+            modify_time=dateutil.fromtimestamp(stat_info.st_mtime),
         )
 
     def write(self, path: str | Path, content: bytes | str, encoding="utf-8"):

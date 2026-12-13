@@ -17,7 +17,7 @@ def parse_date_range(since: str, until: str | None) -> tuple[datetime, datetime]
     if not until:
         if not since or since in ["today", "thisday"]:
             return dateutil.thisday()
-        if since == "yesterday":
+        if since == "yestoday":
             return dateutil.yestoday()
         if since == "thisweek":
             return dateutil.thisweek()
@@ -27,11 +27,13 @@ def parse_date_range(since: str, until: str | None) -> tuple[datetime, datetime]
             return dateutil.thismonth()
         if since == "lastmonth":
             return dateutil.lastmonth()
-        return datetime.strptime(since, dateutil.FORMAT_DATETIME), dateutil.utcnow()
+        return datetime.strptime(
+            since, dateutil.FORMAT_DATETIME).astimezone(), \
+        dateutil.utcnow()
 
-    return datetime.strptime(since, dateutil.FORMAT_DATETIME), datetime.strptime(
+    return datetime.strptime(since, dateutil.FORMAT_DATETIME).astimezone(), datetime.strptime(
         until, dateutil.FORMAT_DATETIME
-    )
+    ).astimezone()
 
 
 class CodeLines(BaseModel):

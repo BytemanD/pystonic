@@ -1,4 +1,3 @@
-from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -8,6 +7,7 @@ from langchain_core.tools import BaseToolkit, tool
 from pystonic.agents.deepagent.exceptions import PermissionDeny
 from pystonic.agents.deepagent.objects import RuntimeContext
 from pystonic.shell.executor import execute_code
+from pystonic.utils import dateutil
 from pystonic.utils.system import platform_info
 
 
@@ -20,7 +20,7 @@ def get_iso_datetime():
     Returns:
         ISO格式日期和时间
     """
-    return datetime.now().isoformat()
+    return dateutil.utcnow().astimezone().isoformat()
 
 
 @tool

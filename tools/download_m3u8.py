@@ -1,9 +1,7 @@
 import asyncio
-import re
 import sys
 import time
 from pathlib import Path
-from typing import Tuple
 from urllib.parse import urljoin
 
 import httpx
@@ -25,7 +23,7 @@ async def download_segment(
     output_dir: Path,
     index: int,
     semaphore: asyncio.Semaphore,
-) -> Tuple[int, Path, bool]:
+) -> tuple[int, Path, bool]:
     filename = output_dir / f"{index:07d}.ts"
     async with semaphore:
         resp = await client.get(url)
@@ -76,12 +74,10 @@ async def download_m3u8(
         ]
 
         start = time.time()
-        done = 0
         failed = 0
 
-        for coro in asyncio.as_completed(tasks):
-            index, filename, ok = await coro
-            done += 1
+        for done, coro in enumerate(asyncio.as_completed(tasks), start=1):
+            _, _, ok = await coro
             if not ok:
                 failed += 1
             if done % 50 == 0 or done == total:

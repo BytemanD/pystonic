@@ -5,15 +5,16 @@ from loguru import logger
 from nacos_mcp_wrapper.server.nacos_mcp import NacosMCP
 from nacos_mcp_wrapper.server.nacos_settings import NacosSettings
 
-from pystonic.common.conf import McpConfig
-from pystonic.mcp.proxy import NacosMCPProxy
+from pystonic.common.conf import McpConfig, McpProxyConfig
 
 conf = McpConfig(
     name="nacos-mcp-python2",
     instructions="this is nacos mcp server demo",
     transport="streamable-http",
     enable_nacos=True,
-    prroxy="http://localhost:18000/mcp",
+    proxy=McpProxyConfig(
+        target="http://localhost:18000/mcp",
+    ),
     port=18001,
 )
 
@@ -21,7 +22,7 @@ from mcp.types import Tool as MCPTool
 
 
 class NacosMCPProxy(NacosMCP):
-    def __init__(self, backend_url: str, name: str = None, **kwargs):
+    def __init__(self, backend_url: str, name: str | None = None, **kwargs):
         self.backend = create_proxy(
             backend_url,
             name=name,

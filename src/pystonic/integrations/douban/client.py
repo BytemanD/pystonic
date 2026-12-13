@@ -6,7 +6,6 @@ from pystonic.integrations.douban.objects import (
     FrodoSubject,
     MovieSearch,
     MovieSubjectGet,
-    Subject,
 )
 from pystonic.utils.httpclient import default_client
 

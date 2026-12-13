@@ -1,5 +1,4 @@
 import uuid
-from typing import Optional
 
 from pystonic.common.conf import McpConfig
 from pystonic.mcp import server
@@ -15,7 +14,7 @@ mcp_server = server.McpServer(
 
 
 @mcp_server.tool()
-def make_trace_id(prefix: Optional[str] = "") -> str:
+def make_trace_id(prefix: str | None = "") -> str:
     """生成Trace id
 
     Args:
