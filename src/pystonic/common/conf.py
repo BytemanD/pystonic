@@ -173,6 +173,7 @@ class LLMProviderConfig(BaseModel):
     base_url: str
     api_key: SecretStr
     models: list[str] = []
+    name: str | None = None
 
 
 class AgentConfig(FrozenBaseModel):
@@ -258,9 +259,10 @@ class BaseAppConfig(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         env_nested_delimiter="__",
+        env_prefix="APP_",
         extra="ignore",
         frozen=True,
-        toml_file=os.getenv("CONF_FILE") or DEFAULT_CONF_FILES,
+        toml_file=os.getenv("APP_CONF_FILE") or DEFAULT_CONF_FILES,
     )
     hostname: str = socket.gethostname()
     # global config

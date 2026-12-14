@@ -39,3 +39,19 @@ def print_models(
     for item in items:
         table.add_row(*[str(getattr(item, x)) for x in model_fields])
     console.print(table)
+
+
+def print_dict_list(data: list[dict], keys: list[str] | None = None):
+    if not data:
+        console.print("No items", style="yellow")
+        return
+    
+    if keys:
+        headers = [Column(x) for x in keys]
+    else:
+        headers = [Column(x) if isinstance(x, str) else str(x) for x in data[0]]
+
+    table = Table(*headers, show_lines=True)
+    for item in data:
+        table.add_row(*[str(item.get(x)) for x in item])
+    console.print(table)

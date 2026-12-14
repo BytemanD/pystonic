@@ -171,3 +171,14 @@ def chat(session: str | None = None, last: bool = False):
     """交互模式"""
     setup_logger(remove=True, disable_console_log=True)
     asyncio.run(_do_chat(session_id=session, last=last))
+
+
+@root.command()
+def providers():
+    """交互模式"""
+    output.print_dict_list(
+        [
+            {"provider": v.name or k, "models": ', '.join(v.models)}
+            for k, v in CONF.agent.providers.items()
+        ]
+    )
