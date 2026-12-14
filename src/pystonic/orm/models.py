@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import PrivateAttr
+from pydantic import PrivateAttr, field_serializer
 from sqlalchemy import event
 from sqlalchemy.orm import Mapped
 from sqlmodel import Field, SQLModel, col, delete, desc, func, select, update
@@ -21,6 +21,10 @@ class DBModel(SQLModel):
 
     # 非 DB 属性：存储变化的值
     _modified_fields: set[str] = PrivateAttr(default_factory=set)
+
+    @field_serializer("created_at", "updated_at")
+    def serialize_datetime(self, value: datetime) -> str:
+        return value.astimezone().isoformat()
 
     def __setattr__(self, field: str, value):
         """支持 dict-like 访问"""

@@ -1,5 +1,7 @@
 from collections.abc import Sequence
+from datetime import datetime
 
+from humanize import naturaltime
 from pydantic import BaseModel
 from rich import box
 from rich.console import Console
@@ -37,8 +39,14 @@ def print_models(
 
     table = Table(*headers, title=title, box=box, show_lines=show_lines)
     for item in items:
-        table.add_row(*[str(getattr(item, x)) for x in model_fields])
+        table.add_row(*[_parse_field(getattr(item, x)) for x in model_fields])
     console.print(table)
+
+
+def _parse_field(value) -> str:
+    if isinstance(value, datetime):
+        return naturaltime(value)
+    return str(value)
 
 
 def print_dict_list(data: list[dict], keys: list[str] | None = None):

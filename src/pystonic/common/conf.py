@@ -163,10 +163,6 @@ class McpConfig(FrozenBaseModel):
     proxy: McpProxyConfig | None = None
 
 
-class AgentSessionConfig(FrozenBaseModel):
-    store: str | None = None
-
-
 class LLMProviderConfig(BaseModel):
     base_url: str
     api_key: SecretStr
@@ -262,7 +258,7 @@ class BaseAppConfig(BaseSettings):
     )
     hostname: str = socket.gethostname()
     # global config
-    store: str = "data"
+    store: Path = user_app_data()
 
     log: LogConfig = LogConfig()
     db: DBConfig = DBConfig()
@@ -285,13 +281,15 @@ class BaseAppConfig(BaseSettings):
     douban: DoubanConfig = DoubanConfig()
 
     @model_validator(mode="after")
-    def _fill_checkpoint(self):
+    def _fill_agent_checkpoint(self):
         if not self.agent.checkpoint_connection:
-            db_path = (self.agent.store or user_app_data()).joinpath(
+            db_path = (self.agent.store or self.store).joinpath(
                 "agent", "checkpoint.sqlite"
             )
-            object.__setattr__(self.agent, "checkpoint_connection", f"sqlite:///{db_path}")
-        elif self.agent.checkpoint_connection == '!db_config':
+            object.__setattr__(
+                self.agent, "checkpoint_connection", f"sqlite:///{db_path}"
+            )
+        elif self.agent.checkpoint_connection == "!db_config":
             object.__setattr__(self.agent, "checkpoint_connection", self.db.url)
 
         return self

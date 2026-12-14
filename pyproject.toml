@@ -101,3 +101,8 @@ DB__CONNECTION = "sqlite:///:memory:"
 # B404: 本库 shell/subprocess 封装模块（pystonic.shell、utils.system）核心即子进程能力，
 # 不导入 subprocess 无法实现；实际子进程调用已全部改为参数列表（非 shell 串），故跳过导入告警
 skips = ["B404"]
+
+[tool.ruff]
+extend-exclude = [
+    ".venv",
+]
