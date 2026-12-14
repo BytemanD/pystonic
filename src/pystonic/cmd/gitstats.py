@@ -28,12 +28,12 @@ def parse_date_range(since: str, until: str | None) -> tuple[datetime, datetime]
         if since == "lastmonth":
             return dateutil.lastmonth()
         return datetime.strptime(
-            since, dateutil.FORMAT_DATETIME).astimezone(), \
-        dateutil.utcnow()
+            since, dateutil.FORMAT_DATETIME
+        ).astimezone(), dateutil.utcnow()
 
-    return datetime.strptime(since, dateutil.FORMAT_DATETIME).astimezone(), datetime.strptime(
-        until, dateutil.FORMAT_DATETIME
-    ).astimezone()
+    return datetime.strptime(
+        since, dateutil.FORMAT_DATETIME
+    ).astimezone(), datetime.strptime(until, dateutil.FORMAT_DATETIME).astimezone()
 
 
 class CodeLines(BaseModel):

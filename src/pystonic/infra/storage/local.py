@@ -49,7 +49,7 @@ class LocalStorage:
             is_dir=abs_path.is_dir(),
             size=stat_info.st_size,
             create_time=dateutil.fromtimestamp(
-                getattr(stat_info, 'st_birthtime', stat_info.st_ctime),
+                getattr(stat_info, "st_birthtime", stat_info.st_ctime),
             ),
             modify_time=dateutil.fromtimestamp(stat_info.st_mtime),
         )

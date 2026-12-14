@@ -133,7 +133,7 @@ class Agent:
                 if isinstance(msg, AIMessage) and msg.usage_metadata
                 else None,
             )
-            for msg in state.values["messages"]
+            for msg in state.values.get("messages", [])
             if (isinstance(msg, (HumanMessage, AIMessage)) and msg.id)
         ]
 

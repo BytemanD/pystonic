@@ -45,7 +45,7 @@ def print_dict_list(data: list[dict], keys: list[str] | None = None):
     if not data:
         console.print("No items", style="yellow")
         return
-    
+
     if keys:
         headers = [Column(x) for x in keys]
     else:

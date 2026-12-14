@@ -42,21 +42,10 @@ def session():
     """agent sessions"""
 
 
-async def _list_sessions():
-    async with get_agent() as agent:
-        sessions = agent.list_session()
-        output.print_models(sessions, fields=["created_at", "uuid", "title"])
-
-
 async def _delete_session(session_ids: list[str]):
     async with get_agent() as agent:
         for session_id in session_ids:
             await agent.delete_session(session_id)
-
-
-async def _get_agent_messages(session_id: str):
-    async with get_agent() as agent:
-        await agent.list_messages(agent.get_session(session_id))
 
 
 @session.command("list")
@@ -175,10 +164,12 @@ def chat(session: str | None = None, last: bool = False):
 
 @root.command()
 def providers():
-    """交互模式"""
+    """模型提供商信息"""
     output.print_dict_list(
         [
-            {"provider": v.name or k, "models": ', '.join(v.models)}
+            {"provider": v.name or k, "models": ", ".join(v.models)}
             for k, v in CONF.agent.providers.items()
         ]
     )
+    print(CONF.agent.store)
+    print(CONF.agent.checkpoint_connection)

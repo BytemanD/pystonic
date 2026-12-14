@@ -8,7 +8,7 @@ from urllib.parse import quote_plus
 import dotenv
 import toml
 from loguru import logger
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, SecretStr, model_validator
 from pydantic_core import PydanticUndefined
 from pydantic_settings import (
     BaseSettings,
@@ -34,9 +34,7 @@ VERBOSE_LEVELS = ["ERROR", "WARNING", "INFO", "DEBUG", "TRACE"]
 
 
 class FrozenBaseModel(BaseModel):
-    model_config = SettingsConfigDict(
-        frozen=True,
-    )
+    model_config = SettingsConfigDict(frozen=True)
 
 
 class LogConfig(FrozenBaseModel):
@@ -180,11 +178,9 @@ class AgentConfig(FrozenBaseModel):
     system_prompt: str = "你是一个专业的AI助手"
     max_turns: int = 100
     openai_timeout: int = 180
-    session: AgentSessionConfig = AgentSessionConfig()
+    store: Path | None = None
     # Usage: db_config, mysql+pymysql://xxxx, sqlite:///xxxx
-    checkpoint_connection: str = (
-        f"sqlite:///{user_app_data().joinpath('agent', 'checkpoint.sqlite')}"
-    )
+    checkpoint_connection: str = ""
     providers: dict[str, LLMProviderConfig] = {}
     workspace: str = "./"
 
@@ -287,6 +283,18 @@ class BaseAppConfig(BaseSettings):
 
     omdb: OMDBConfig = OMDBConfig()
     douban: DoubanConfig = DoubanConfig()
+
+    @model_validator(mode="after")
+    def _fill_checkpoint(self):
+        if not self.agent.checkpoint_connection:
+            db_path = (self.agent.store or user_app_data()).joinpath(
+                "agent", "checkpoint.sqlite"
+            )
+            object.__setattr__(self.agent, "checkpoint_connection", f"sqlite:///{db_path}")
+        elif self.agent.checkpoint_connection == '!db_config':
+            object.__setattr__(self.agent, "checkpoint_connection", self.db.url)
+
+        return self
 
     @classmethod
     def settings_customise_sources(
