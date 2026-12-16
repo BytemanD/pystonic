@@ -61,6 +61,7 @@ class ShellExecutor:
         with tempfile.NamedTemporaryFile(
             mode="w", delete=False, suffix=self.backend.SCRIPT_SUFFIX, encoding="utf-8"
         ) as file:
+            logger.trace("code block: {}", code_block)
             file.write(code_block)
             file.flush()
             file.close()

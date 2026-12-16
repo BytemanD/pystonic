@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 
 import click
+from langchain_core.tools import tool
 import toml
 from langchain.messages import ToolMessage
 from loguru import logger
@@ -13,6 +14,8 @@ from rich.table import Table
 
 from pystonic.agents.deepagent.agent import Agent
 from pystonic.agents.deepagent.objects import RuntimeContext
+from pystonic.agents.deepagent.tools.builtin import WorkToolkit
+from pystonic.agents.deepagent.tools.mcp import MCP
 from pystonic.agents.deepagent.utils import get_checkpointer_saver
 from pystonic.cmd.console_agent.app import ConsoleAgentApp
 from pystonic.common.conf import CONF
@@ -108,6 +111,12 @@ async def _do_run(input: str, session_id: str | None = None, last: bool = False)
     reasoning = False
 
     ctx = RuntimeContext(providers=CONF.agent.providers)
+    ctx.add_tookkits(WorkToolkit(disable_web_get=True))
+
+    await ctx.add_mcps(*[
+        MCP.model_validate(x, from_attributes=True)
+        for x in CONF.agent.mcps
+    ])
     async with get_agent() as agent:
         async for event in agent.astream(
             ctx,

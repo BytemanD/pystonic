@@ -1,4 +1,4 @@
-# pystonic
+﻿# pystonic
 
 Python 应用基石
 
@@ -7,6 +7,21 @@ Python 应用基石
 ```bash
 pip install pystonic
 ```
+
+按需安装可选能力：
+
+```bash
+pip install "pystonic[cli]"      # 命令行工具（含 rich/gitpython/textual）
+pip install "pystonic[asgi]"     # FastAPI / ASGI
+pip install "pystonic[orm]"      # SQLModel / ORM
+pip install "pystonic[agent]"    # Agent / LangChain / LangGraph
+pip install "pystonic[mcp]"      # MCP / Nacos
+pip install "pystonic[infra]"    # 常见基础设施（redis/s3/docker/git/system/filelock）
+pip install "pystonic[vector]"   # 向量库（chroma/milvus）
+pip install "pystonic[all]"      # 全部可选能力
+```
+
+也支持更细粒度的基础设施 extra：`redis`、`s3`、`docker`、`git`、`system`、`filelock`、`scheduler`。
 
 ## 功能特性
 
@@ -69,7 +84,7 @@ response = client.get("/users")
 
 ```bash
 # 安装依赖
-uv sync --all-extras
+uv sync --extra dev --extra all
 
 # 运行测试
 pytest
@@ -98,16 +113,16 @@ check_code(test=True, cover=True)
 或者使用命令行：
 
 ```bash
-python -m pystonic.cmd.pystonic code check
-python -m pystonic.cmd.pystonic code check --test
-python -m pystonic.cmd.pystonic code check --test --cover
+pystonic code check
+pystonic code check --test
+pystonic code check --test --cover
 ```
 
 ## 发布
 
 ```bash
 uv build --clear
-uv publish -v --index testpypi -t <your token>
+uv publish -t <your token>
 ```
 
 

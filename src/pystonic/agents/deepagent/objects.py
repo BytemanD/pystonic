@@ -1,9 +1,10 @@
 from pathlib import Path
 from typing import Literal
 
-from langchain_core.tools import BaseTool
+from langchain_core.tools import BaseTool, BaseToolkit
 from pydantic import BaseModel
 
+from pystonic.agents.deepagent.tools.mcp import MCP, get_tools
 from pystonic.common.conf import CONF, LLMProviderConfig
 from pystonic.utils.system import home_path
 
@@ -30,3 +31,10 @@ class RuntimeContext(BaseModel):
     workspace: Path = home_path()
     # permission
     allow_outside_workspace: bool = False
+
+    def add_tookkits(self, *toolkits: BaseToolkit):
+        for toolkit in toolkits:
+            self.tools.extend(toolkit.get_tools())
+
+    async def add_mcps(self, *mcps: MCP):
+        self.tools.extend(await get_tools([x for x in mcps]))

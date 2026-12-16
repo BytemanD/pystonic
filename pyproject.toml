@@ -6,6 +6,7 @@ readme = "README.md"
 authors = [{ name = "BytemanD", email = "byteman.e@outlook.com" }]
 requires-python = ">=3.12"
 dependencies = [
+    "click>=8.4.2",
     "distro>=1.9.0",
     "httpx>=0.28.1",
     "humanize>=4.15.0",
@@ -24,15 +25,42 @@ dependencies = [
 pystonic = "pystonic.cmd.main:main"
 
 [project.optional-dependencies]
+# CLI / 输出展示
 pretty = ["rich>=14.3.3", "prettytable>=3.17.0"]
+cli = [
+    "pystonic[pretty]",
+    "gitpython>=3.1.50",
+    "textual>=8.2.8",
+]
+tui = [
+    "pystonic[cli]",
+    "pystonic[agent]",
+]
+
+# Web / API
+asgi = ["fastapi>=0.162.0", "uvicorn>=0.34.2"]
+
+# 数据库 / ORM
 orm = ["sqlmodel>=0.0.38"]
+
+# MCP
 mcp = [
-    "fastmcp==3.4.2",
+    "fastmcp>=3.4.2",
+]
+
+nacos = [
     "nacos-sdk-python==2.0.9",
     "nacos-maintainer-sdk-python==0.1.2",
 ]
-asgi = ["fastapi>=0.162.0", "uvicorn>=0.52.1"]
+
+# Nacos MCP
+# nacosmcp = [
+#     "pystonic[mcp]",
+#     "nacos-mcp-wrapper-python==1.1.0",
+# ]
+# Agent
 agent = [
+    "pystonic[orm]",
     "deepagents>=0.7.32",
     "langchain>=1.4.7",
     "langchain-chroma>=1.1.0",
@@ -43,9 +71,38 @@ agent = [
     "langgraph-checkpoint-sqlite>=3.1.2",
 ]
 
-# cmd = [
-#     "click>=8.4.2",
-# ]
+# 调度
+scheduler = ["apscheduler>=3.11.3,<4.0.0"]
+
+# 基础设施（按能力拆分）
+redis = ["redis>=8.1.0"]
+s3 = ["boto3>=1.43.117"]
+docker = ["docker>=7.2.0"]
+git = ["gitpython>=3.1.50"]
+system = ["psutil>=7.0.0"]
+filelock = ["portalocker>=4.4.1"]
+infra = [
+    "pystonic[redis,s3,docker,git,system,filelock]",
+]
+
+# 向量库
+chroma = [
+    "langchain-chroma>=1.1.0",
+    "langchain-core>=1.7.0",
+    "langchain-text-splitters>=1.1.3",
+]
+milvus = [
+    "chromadb>=1.5.0",
+    "pymilvus[model]>=3.0.2",
+]
+vector = ["pystonic[chroma,milvus]"]
+
+# 聚合
+all = [
+    "pystonic[pretty,cli,tui,asgi,orm,mcp,agent,scheduler,infra,vector]",
+]
+
+# 开发
 dev = [
     "pytest>=9.0.2",
     "pytest-env>=1.7.1",
@@ -54,22 +111,6 @@ dev = [
     "ruff>=0.17.2",
     "bandit>=1.9.4",
 ]
-apscheduler = ["apscheduler>=3.11.3"]
-infra = [
-    "boto3>=1.43.117",
-    "docker>=7.2.0",
-    "portalocker>=4.4.1",
-    "psutil>=7.2.2",
-    "redis>=8.1.0",
-    "gitpython>=3.1.46",
-]
-milvus = ["chroma>=0.2.0", "pymilvus[model]>=3.0.2"]
-chroma = [
-    "langchain-chroma>=1.1.0",
-    "langchain-core>=1.7.0",
-    "langchain-text-splitters>=1.1.3",
-]
-cli = ["click>=8.4.2", "gitpython>=3.1.50", "textual>=8.2.8"]
 
 [build-system]
 requires = ["hatchling", "uv-dynamic-versioning"]

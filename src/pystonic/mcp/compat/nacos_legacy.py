@@ -1,3 +1,10 @@
+"""Legacy Nacos MCP proxy compatibility implementation.
+
+This module targets older Nacos deployments/SDK behavior where the newer
+`pystonic.mcp.proxy` + `NacosMcpManager` flow is not compatible.
+It is intentionally kept separate from `proxy.py` for clarity.
+"""
+
 import asyncio
 
 from fastmcp.server import create_proxy

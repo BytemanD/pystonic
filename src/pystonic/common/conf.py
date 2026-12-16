@@ -143,7 +143,7 @@ class NacosConfig(FrozenBaseModel):
 
 
 class McpProxyConfig(FrozenBaseModel):
-    target: str | None = ""
+    target: str = ""
     client_log_level: str = "info"
 
 
@@ -155,11 +155,10 @@ class McpConfig(FrozenBaseModel):
     transport: Literal["stdio", "http", "sse", "streamable-http"] = "streamable-http"
     version: str = "1.0.0"
 
-    host: str = "0.0.0.0"  # nosec B104 - 服务端默认监听所有网卡，部署时可显式收敛
+    host: str = "127.0.0.1"
     port: int = 18000
 
     enable_nacos: bool = False
-    nacos: NacosConfig = NacosConfig()
     proxy: McpProxyConfig | None = None
 
 
@@ -168,6 +167,13 @@ class LLMProviderConfig(BaseModel):
     api_key: SecretStr
     models: list[str] = []
     name: str | None = None
+
+
+class AgentMCPConfig(FrozenBaseModel):
+    name: str
+    url: str
+    transport: str = "streamable_http"
+    api_key: str | None = None
 
 
 class AgentConfig(FrozenBaseModel):
@@ -179,6 +185,7 @@ class AgentConfig(FrozenBaseModel):
     checkpoint_connection: str = ""
     providers: dict[str, LLMProviderConfig] = {}
     workspace: str = "./"
+    mcps: list[AgentMCPConfig] = []
 
 
 class SchedulerConfig(FrozenBaseModel):
@@ -268,6 +275,7 @@ class BaseAppConfig(BaseSettings):
     mcp: McpConfig = McpConfig()
     s3: S3Config = S3Config()
     redis: RedisConfig = RedisConfig()
+    nacos: NacosConfig = NacosConfig()
     upstash: UpstashConfig = UpstashConfig()
     milvus: MilvusConfig = MilvusConfig()
     chroma: ChromaConfig = ChromaConfig()

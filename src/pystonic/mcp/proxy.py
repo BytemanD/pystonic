@@ -15,13 +15,13 @@ TRANSPORT_MAP = {
 class NacosMCPProxy:
     def __init__(self, conf: McpConfig):
         self.conf = conf
-        if not self.conf.proxy:
-            raise ValueError("proxy url is required")
+        if not self.conf.proxy or not self.conf.proxy.target:
+            raise ValueError("proxy target is required")
         self.backend = create_proxy(
             self.conf.proxy.target,
             name=self.conf.name,
             version=conf.version,
-            client_log_level=conf.proxy.client_log_level,
+            client_log_level=self.conf.proxy.client_log_level,
         )
         self.nacos_manager = NacosMcpManager(self.conf.nacos)
 

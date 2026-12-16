@@ -58,7 +58,7 @@ class Agent:
             backend=FilesystemBackend(root_dir=self._workspace),
             context_schema=context_schema,
             middleware=self._middleware,
-            tools=[x for row in [t.get_tools() for t in (toolkits or [])] for x in row],
+            tools=self._tools,
         )
         self._agents = {"": self._default_agent}
 

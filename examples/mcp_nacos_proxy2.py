@@ -6,6 +6,7 @@ from nacos_mcp_wrapper.server.nacos_mcp import NacosMCP
 from nacos_mcp_wrapper.server.nacos_settings import NacosSettings
 
 from pystonic.common.conf import McpConfig, McpProxyConfig
+from mcp.types import Tool as MCPTool
 
 conf = McpConfig(
     name="nacos-mcp-python2",
@@ -18,7 +19,6 @@ conf = McpConfig(
     port=18001,
 )
 
-from mcp.types import Tool as MCPTool
 
 
 class NacosMCPProxy(NacosMCP):

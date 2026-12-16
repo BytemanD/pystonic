@@ -61,10 +61,10 @@ class MilvusVector:
         self.embedding_function = ChromaOnnxEmbeddingFunction()
         self._collections = set()
 
-    def _makesure_collection(self, collection_name: str):
+    async def _makesure_collection(self, collection_name: str):
         if collection_name not in self._collections:
             logger.info("list collections")
-            self._collections = set(self.client.list_collections())
+            self._collections = set(await self.client.list_collections())
         if collection_name not in self._collections:
             logger.info("create collection: {}", collection_name)
             self.client.create_collection(
@@ -74,14 +74,14 @@ class MilvusVector:
             )
             self._collections.add(collection_name)
 
-    def add_document(
+    async def add_document(
         self,
         content: str,
         collection: str | None = None,
         metadata: dict | None = None,
     ):
         collection = collection or self.default_collection
-        self._makesure_collection(collection)
+        await self._makesure_collection(collection)
         metadata = metadata or {}
         data = {
             "vector": self.embedding_function(content),
@@ -90,14 +90,14 @@ class MilvusVector:
         }
         self.client.insert(collection, data=[data])
 
-    def list_documents(
+    async def list_documents(
         self,
         ids: list[int] | None = None,
         collection: str | None = None,
         metadata: dict | None = None,
     ):
         collection = collection or self.default_collection
-        self._makesure_collection(collection)
+        await self._makesure_collection(collection)
         flt = metedata_to_filter(metadata)
         # pymilvus 3.x: filter 与 ids 不能同时传
         if metadata and ids:
@@ -120,7 +120,9 @@ class MilvusVector:
             )
         return [
             VectorDocument(
-                id=x.get("id"), content=x.get("text"), metadata=x.get("metadata")
+                id=x.get("id", ""),
+                content=x.get("text"),
+                metadata=x.get("metadata", {}),
             )
             for x in res
         ]

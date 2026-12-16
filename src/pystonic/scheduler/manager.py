@@ -13,7 +13,7 @@ from pystonic.common.conf import CONF
 from pystonic.utils.dateutil import utcnow
 
 
-class BaseManager:
+class BaseSchedulerManager:
     def __init__(self):
         self.host = CONF.hostname
         self.asyncio_scheduler = AsyncIOScheduler()
