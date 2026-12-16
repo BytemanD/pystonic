@@ -7,7 +7,7 @@ from deepagents import create_deep_agent
 from deepagents.backends.filesystem import FilesystemBackend
 from langchain.agents import AgentState
 from langchain.agents.middleware.types import AgentMiddleware
-from langchain.messages import AIMessage, HumanMessage
+from langchain.messages import AIMessage, AIMessageChunk, HumanMessage
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.runnables.config import RunnableConfig
 from langchain_core.tools import BaseToolkit
@@ -20,7 +20,7 @@ from sqlmodel import col
 from pystonic.agents.db.models import AgentSession
 from pystonic.agents.deepagent.exceptions import SessionNotFound
 from pystonic.agents.deepagent.middlewares import RuntimeAgentMiddleware
-from pystonic.agents.deepagent.objects import Message, RuntimeContext
+from pystonic.agents.deepagent.objects import Message, MessagesEvent, RuntimeContext, ToolsEvent
 from pystonic.common import context
 from pystonic.common.conf import CONF
 
@@ -94,7 +94,9 @@ class Agent:
         session = session or self.get_or_create_session(title=query)
         stream = agent.astream(
             {"messages": [{"role": "user", "content": query}]},
-            stream_mode="messages",
+            # stream_mode="messages",
+            stream_mode=["messages", "tools"],
+            version='v2',
             context=ctx,
             # version="v3"
             config=RunnableConfig(
@@ -105,13 +107,18 @@ class Agent:
             ),
         )
 
-        async for event in stream:
-            if not isinstance(event, tuple):
+        async for part in stream:
+            logger.trace('stream part ->: {}', part )
+            if part['type'] == 'tools':
+                yield ToolsEvent.model_validate(part['data'])
                 continue
-            if not event_types or isinstance(event[0], event_types):
-                yield event[0]
+            if part['type'] == 'messages':
+                # breakpoint()
+                if not isinstance(part['data'][0], AIMessageChunk):
+                    continue
+                yield MessagesEvent.model_validate(part['data'][0], from_attributes=True)
                 continue
-            logger.debug("skip event: {}", event)
+            logger.debug("skip event: {}", part)
 
     async def list_messages(self, session: AgentSession):
         agent = self.get_agent()

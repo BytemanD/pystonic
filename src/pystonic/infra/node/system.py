@@ -68,7 +68,7 @@ def disk_usage(mountpoint: str = "/"):
 
 
 def partitions(all_device=False) -> list[Disk]:
-    """获取所有磁盘分区信息
+    """获取磁盘分区信息
 
     如果 all_device=False, 仅物理设备
     """

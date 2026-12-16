@@ -13,7 +13,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from pystonic.agents.deepagent.agent import Agent
-from pystonic.agents.deepagent.objects import RuntimeContext
+from pystonic.agents.deepagent.objects import RuntimeContext, ToolsEvent
 from pystonic.agents.deepagent.tools.builtin import WorkToolkit
 from pystonic.agents.deepagent.tools.mcp import MCP
 from pystonic.agents.deepagent.utils import get_checkpointer_saver
@@ -113,6 +113,7 @@ async def _do_run(input: str, session_id: str | None = None, last: bool = False)
     ctx = RuntimeContext(providers=CONF.agent.providers)
     ctx.add_tookkits(WorkToolkit(disable_web_get=True))
 
+    logger.debug("add mcps: {}", [x.name for x in CONF.agent.mcps])
     await ctx.add_mcps(*[
         MCP.model_validate(x, from_attributes=True)
         for x in CONF.agent.mcps
@@ -125,10 +126,17 @@ async def _do_run(input: str, session_id: str | None = None, last: bool = False)
                 session_id=session_id, last=last, title=input
             ),
         ):
-            if isinstance(event, ToolMessage):
-                console.print(f"调用工具: {event.name}", style="magenta")
+            if isinstance(event, ToolsEvent):
+                if event.is_started():
+                    console.print(f"🔨 调用工具: {event.name()}，开始 ...", style="black")
+                elif event.is_finished():
+                    console.print(f"🔨 调用工具: {event.name()}，结束", style="black")
+                else:
+                    console.print(f"🔨 工具: {event}", style="black")
                 continue
-            reasoning_content = event.additional_kwargs.get("reasoning_content")
+
+            # breakpoint()
+            reasoning_content = event.reasoning_content
             if reasoning_content:
                 reasoning = True
                 console.print(reasoning_content, style="black", end="")
@@ -153,6 +161,7 @@ async def _do_run(input: str, session_id: str | None = None, last: bool = False)
 )
 def run(intput: str, session: str | None = None, last: bool = False):
     """Chat with the agent."""
+    setup_logger(remove=True)
     try:
         asyncio.run(_do_run(intput, session_id=session, last=last))
     except APIConnectionError:

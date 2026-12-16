@@ -5,11 +5,16 @@ from pystonic.common.conf import CONF, McpConfig
 
 
 class MCPApp:
-    def __init__(self, config: McpConfig | None = None) -> None:
+    def __init__(
+        self,
+        name: str | None = None,
+        instructions: str | None = None,
+        config: McpConfig | None = None,
+    ) -> None:
         self.config = config or CONF.mcp
         self.app = FastMCP(
-            name=self.config.name,
-            instructions=self.config.instructions,
+            name=name or self.config.name,
+            instructions=instructions or self.config.instructions,
             version=self.config.version,
         )
 
