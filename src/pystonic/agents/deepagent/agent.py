@@ -17,10 +17,16 @@ from loguru import logger
 from pydantic import SecretStr
 from sqlmodel import col
 
-from pystonic.agents.db.models import AgentSession
+from pystonic.agents.db.models import AgentCallback, AgentSession
+from pystonic.agents.deepagent.callbacks import get_openai_handler, get_request_handler
 from pystonic.agents.deepagent.exceptions import SessionNotFound
 from pystonic.agents.deepagent.middlewares import RuntimeAgentMiddleware
-from pystonic.agents.deepagent.objects import Message, MessagesEvent, RuntimeContext, ToolsEvent
+from pystonic.agents.deepagent.objects import (
+    Message,
+    MessagesEvent,
+    RuntimeContext,
+    ToolsEvent,
+)
 from pystonic.common import context
 from pystonic.common.conf import CONF
 
@@ -88,19 +94,25 @@ class Agent:
         event_types: tuple[type[AIMessage]] | None = None,
         max_concurrency: int | None = None,
         recursion_limit: int = 25,
+        agent_uuid: str = "",
     ):
         async with self._lock_agents:
             agent = self.get_agent()
-        session = session or self.get_or_create_session(title=query)
+        session = session or self.get_or_create_session(title=query, agent=agent_uuid)
+
+        openai_callback = get_openai_handler()
+        request_callback = get_request_handler()
+
+        callbacks = (callbacks or []).extend([openai_callback, request_callback])
         stream = agent.astream(
             {"messages": [{"role": "user", "content": query}]},
             # stream_mode="messages",
             stream_mode=["messages", "tools"],
-            version='v2',
+            version="v2",
             context=ctx,
             # version="v3"
             config=RunnableConfig(
-                configurable={"thread_id": session.uuid},
+                configurable={"thread_id": session.uuid, "user": ctx.username},
                 callbacks=callbacks or [],
                 max_concurrency=max_concurrency,
                 recursion_limit=recursion_limit,
@@ -108,17 +120,36 @@ class Agent:
         )
 
         async for part in stream:
-            logger.trace('stream part ->: {}', part )
-            if part['type'] == 'tools':
-                yield ToolsEvent.model_validate(part['data'])
+            logger.trace("stream part ->: {}", part)
+            if part["type"] == "tools":
+                yield ToolsEvent.model_validate(part["data"])
                 continue
-            if part['type'] == 'messages':
+            if part["type"] == "messages":
                 # breakpoint()
-                if not isinstance(part['data'][0], AIMessageChunk):
+                if not isinstance(part["data"][0], AIMessageChunk):
                     continue
-                yield MessagesEvent.model_validate(part['data'][0], from_attributes=True)
+                yield MessagesEvent.model_validate(
+                    part["data"][0], from_attributes=True
+                )
                 continue
             logger.debug("skip event: {}", part)
+
+        agent_callback = AgentCallback(
+            agent_uuid=agent_uuid,
+            session_uuid=session.uuid,
+            model=ctx.selected_model,
+            creator=ctx.username,
+            total_tokens=openai_callback.total_tokens,
+            prompt_tokens=openai_callback.prompt_tokens,
+            completion_tokens=openai_callback.completion_tokens,
+            total_cost=openai_callback.total_cost,
+            total_requests=request_callback.total_requests,
+            success_requests=request_callback.successful_requests,
+            failed_requests=request_callback.failed_requests,
+            total_latency=round(request_callback.total_latency, 3),
+            latencies=[round(x * 1000, 1) for x in request_callback.latencies],
+        )
+        agent_callback.create()
 
     async def list_messages(self, session: AgentSession):
         agent = self.get_agent()

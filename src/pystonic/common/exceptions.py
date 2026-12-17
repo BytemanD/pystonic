@@ -16,3 +16,8 @@ class ResourceNotFound(Exception):
 class PermissionDeny(Exception):
     def __init__(self, detail: str = "Permission deny") -> None:
         super().__init__(detail)
+
+
+class GetMcpToolsFailed(Exception):
+    def __init__(self, detail: str = "") -> None:
+        super().__init__(f'get MCP tools failed, detail: {detail}')

@@ -9,7 +9,7 @@ FORMAT_DATETIME = f"{FORMAT_DATE} {FORMAT_TIME}"
 
 
 def utcnow(delta: timedelta | None = None):
-    return datetime.now(UTC) + (delta or timedelta())
+    return datetime.now(UTC) if not delta else (datetime.now(UTC) + delta)
 
 
 def day_range(days_offset=0, date: datetime | None = None):

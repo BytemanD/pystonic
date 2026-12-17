@@ -1,17 +1,18 @@
-import rich
-from langchain.messages import AIMessage, ToolMessage
 from loguru import logger
-from textual import events, on
+from textual import events, on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.message import Message
-from textual.widgets import Button, Input, Label, ListItem, ListView, Markdown
+from textual.widgets import Button, Input, Label, ListItem, ListView, Markdown, Static
 
 from pystonic.agents.deepagent.agent import Agent
-from pystonic.agents.deepagent.objects import RuntimeContext
+from pystonic.agents.deepagent.exceptions import AllModelsFailed
+from pystonic.agents.deepagent.objects import MessagesEvent, RuntimeContext, ToolsEvent
 from pystonic.agents.deepagent.tools import builtin
+from pystonic.agents.deepagent.tools.mcp import MCP
 from pystonic.cmd.console_agent.constants import APP_CSS
+from pystonic.common import context
 from pystonic.common.conf import CONF
 
 
@@ -253,12 +254,14 @@ class ConsoleAgentApp(App):
         for message in messages:
             if not message.content:
                 continue
-            self.widget_chat_view.mount(
-                ChatMessage(
-                    message.content,
-                    classes="user-msg" if message.type == "human" else "ai-msg",
+            if message.type == "human":
+                self.widget_chat_view.mount(
+                    Static(message.content.strip(), classes="user-msg")
                 )
-            )
+            else:
+                self.widget_chat_view.mount(
+                    ChatMessage(message.content.strip(), classes="ai-msg")
+                )
 
     @on(Input.Submitted, "#chat-input")
     async def on_input_submitted(self, event: Input.Submitted) -> None:
@@ -273,21 +276,24 @@ class ConsoleAgentApp(App):
         if not self.current_session:
             self.widget_chat_view.remove_children()
 
-        await self.widget_chat_view.mount(ChatMessage(user_input, classes="user-msg"))
+        await self.widget_chat_view.mount(Static(user_input, classes="user-msg"))
+        self.widget_chat_view.scroll_end()
         self.widget_input.disabled = True
         try:
-            await self._call_llm(user_input)
+            self._call_llm(user_input)
         except Exception as e:  # noqa: BLE001
             logger.error("call llm failed: {}", e)
         finally:
             self.widget_input.disabled = False
             self.widget_input.focus()
 
+    @work(exclusive=True)
     async def _call_llm(self, user_input: str):
-        reasoning_message = ChatMessage("思考中 ...", classes="ai-msg-reasoning")
-        resonse_message = ChatMessage("", classes="ai-msg")
+        reasoning_message = ChatMessage("🤔 思考中 ...", classes="ai-msg-reasoning")
+        response_message = ChatMessage("", classes="ai-msg")
         await self.widget_chat_view.mount(reasoning_message)
-        await self.widget_chat_view.mount(resonse_message)
+        await self.widget_chat_view.mount(response_message)
+        self.widget_chat_view.scroll_end()
 
         if self.current_session:
             session = self.agent.get_session(self.current_session.uuid)
@@ -298,51 +304,36 @@ class ConsoleAgentApp(App):
 
         ctx = RuntimeContext(
             providers=CONF.agent.providers,
-            tools=builtin.WorkToolkit().get_tools(),
+            username=context.account(),
+        )
+        ctx.add_tookkits(builtin.WorkToolkit(disable_web_get=True))
+        logger.debug("add mcps: {}", [x.name for x in CONF.agent.mcps])
+        await ctx.add_mcps(
+            *[MCP.model_validate(x, from_attributes=True) for x in CONF.agent.mcps]
         )
         content = ""
         reasoning_content = ""
-        async for chat_event in self.agent.astream(ctx, user_input, session=session):
-            if isinstance(chat_event, ToolMessage):
-                logger.info("调用工具: {}", chat_event.name)
-                reasoning_content += (
-                    f"\n> 调用工具: {chat_event.name} {chat_event.status}\n\n"
-                )
-            elif isinstance(chat_event, AIMessage):
-                reasoning_delta = chat_event.additional_kwargs.get("reasoning_content")
+        try:
+            async for chat_event in self.agent.astream(
+                ctx, user_input, session=session
+            ):
+                self.widget_chat_view.scroll_end()
+                reasoning_message.update(reasoning_content)
+
+                if isinstance(chat_event, ToolsEvent):
+                    # logger.info("调用工具: {}", chat_event.name)
+                    reasoning_content += (
+                        f"🔨 _调用工具: {chat_event.name()}, 参数 {chat_event.input}_\n"
+                    )
+                    continue
+
+                reasoning_delta = chat_event.reasoning_content
                 if reasoning_delta:
-                    reasoning_content += reasoning_delta
+                    reasoning_content += str(reasoning_delta)
                     reasoning_message.update(reasoning_content)
                 else:
                     content += str(chat_event.content) or ""
-                    resonse_message.update(content)
-            else:
-                continue
-            self.widget_chat_view.scroll_end()
-
-    async def call_once(
-        self, user_input: str, session_id: str | None = None, last: bool = False
-    ):
-        session = self.agent.get_or_create_session(
-            session_id=session_id, title=user_input, last=last
-        )
-        ctx = RuntimeContext(
-            providers=CONF.agent.providers,
-            tools=builtin.WorkToolkit().get_tools(),
-        )
-        reasoning = False
-        console = rich.console.Console()
-        async for event in self.agent.astream(ctx, user_input, session=session):
-            if isinstance(event, ToolMessage):
-                console.print(f"调用工具: {event.name}", style="magenta")
-                continue
-            reasoning_content = event.additional_kwargs.get("reasoning_content")
-            if reasoning_content:
-                reasoning = True
-                console.print(reasoning_content, style="black", end="")
-                continue
-            if reasoning:
-                console.print()
-            console.print(event.content, end="")
-            reasoning = False
-        console.print()
+                    response_message.update(content)
+        except AllModelsFailed as e:
+            await reasoning_message.remove()
+            response_message.update(f"❗️模型调用异常: {e}")

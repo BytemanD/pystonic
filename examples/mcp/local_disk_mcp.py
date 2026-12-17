@@ -37,7 +37,7 @@ def get_disk_usage(mountpoint: str):
     return disk_usage(mountpoint=mountpoint)
 
 async def main():
-    await register_to_nacos(APP)
+    # await register_to_nacos(APP)
     await APP.run_async()
 
 

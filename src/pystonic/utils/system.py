@@ -1,3 +1,4 @@
+import getpass
 import io
 import os
 import platform
@@ -10,6 +11,10 @@ import distro
 from pydantic import BaseModel
 
 from pystonic import app_name
+
+
+def get_user():
+    return getpass.getuser()
 
 
 def is_windows():

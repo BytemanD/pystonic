@@ -103,6 +103,7 @@ class RuntimeAgentMiddleware(AgentMiddleware[AgentState, RuntimeContext]):
                         )
                     )
                 except ModelError as e:
+                    logger.warning("call model {} failed: {}", model_name, e)
                     errors.append(f"model {model_name}: {e}")
                     continue
 

@@ -21,9 +21,6 @@ def get_disk_partitions(all_device=False) -> list[dict]:
     Returns:
         list[Disk]: 分区列表
     """
-    # return partitions(all_device=all_device)
-    logger.info('1111111111')
-
     adapter = TypeAdapter(list[Disk])
     return adapter.dump_python(partitions(all_device=all_device), mode='json')
 
@@ -38,8 +35,6 @@ def get_disk_usage(mountpoint: str) -> dict:
     Returns:
         DiskUsage: 磁盘Usage
     """
-    logger.info('222222222222: {}', mountpoint)
-
     return disk_usage(mountpoint=mountpoint).model_dump(mode='json')
 
 

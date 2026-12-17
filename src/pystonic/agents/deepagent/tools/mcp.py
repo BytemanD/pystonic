@@ -8,6 +8,8 @@ from langchain_mcp_adapters.sessions import (
 )
 from pydantic import BaseModel
 
+from pystonic.common.exceptions import GetMcpToolsFailed
+
 
 class MCP(BaseModel):
     url: str
@@ -63,4 +65,7 @@ async def get_tools(mcps: Sequence[MCP]):
             for mcp in mcps
         }
     )
-    return await client.get_tools()
+    try:
+        return await client.get_tools()
+    except ExceptionGroup as e:
+        raise GetMcpToolsFailed(detail=str(e.exceptions[0]))

@@ -2,9 +2,7 @@ import asyncio
 import contextlib
 
 import click
-from langchain_core.tools import tool
 import toml
-from langchain.messages import ToolMessage
 from loguru import logger
 from openai import APIConnectionError
 from rich.console import Console
@@ -13,16 +11,20 @@ from rich.panel import Panel
 from rich.table import Table
 
 from pystonic.agents.deepagent.agent import Agent
+from pystonic.agents.deepagent.callbacks import get_openai_handler, get_request_handler
 from pystonic.agents.deepagent.objects import RuntimeContext, ToolsEvent
 from pystonic.agents.deepagent.tools.builtin import WorkToolkit
 from pystonic.agents.deepagent.tools.mcp import MCP
 from pystonic.agents.deepagent.utils import get_checkpointer_saver
 from pystonic.cmd.console_agent.app import ConsoleAgentApp
+from pystonic.common import context
 from pystonic.common.conf import CONF
+from pystonic.common.exceptions import GetMcpToolsFailed
 from pystonic.common.log import setup_logger
 from pystonic.orm import database
 from pystonic.pretty import output
 from pystonic.utils.funcutil import async_cmd
+from pystonic.utils.system import get_user
 
 console = Console()
 
@@ -38,6 +40,7 @@ async def get_agent():
 @click.group("agent")
 def root():
     database.create_all_tables()
+    context.set_account(get_user())
 
 
 @root.group()
@@ -110,14 +113,16 @@ def list(detail: bool):
 async def _do_run(input: str, session_id: str | None = None, last: bool = False):
     reasoning = False
 
-    ctx = RuntimeContext(providers=CONF.agent.providers)
+    ctx = RuntimeContext(providers=CONF.agent.providers, username=context.account())
     ctx.add_tookkits(WorkToolkit(disable_web_get=True))
-
     logger.debug("add mcps: {}", [x.name for x in CONF.agent.mcps])
-    await ctx.add_mcps(*[
-        MCP.model_validate(x, from_attributes=True)
-        for x in CONF.agent.mcps
-    ])
+    await ctx.add_mcps(
+        *[MCP.model_validate(x, from_attributes=True) for x in CONF.agent.mcps]
+    )
+
+    def print_tool_call(content: str):
+        console.print(Markdown(f"🔨 _{content.rstrip()}_"), end="", style='black')
+
     async with get_agent() as agent:
         async for event in agent.astream(
             ctx,
@@ -125,17 +130,17 @@ async def _do_run(input: str, session_id: str | None = None, last: bool = False)
             session=agent.get_or_create_session(
                 session_id=session_id, last=last, title=input
             ),
+            callbacks=[],
         ):
             if isinstance(event, ToolsEvent):
                 if event.is_started():
-                    console.print(f"🔨 调用工具: {event.name()}，开始 ...", style="black")
+                    print_tool_call(f"调用工具: {event.name()}，开始, 参数: {event.input}")
                 elif event.is_finished():
-                    console.print(f"🔨 调用工具: {event.name()}，结束", style="black")
+                    print_tool_call(f"调用工具: {event.name()}，结束")
                 else:
-                    console.print(f"🔨 工具: {event}", style="black")
+                    print_tool_call(f"工具: {event}")
                 continue
 
-            # breakpoint()
             reasoning_content = event.reasoning_content
             if reasoning_content:
                 reasoning = True
@@ -166,7 +171,8 @@ def run(intput: str, session: str | None = None, last: bool = False):
         asyncio.run(_do_run(intput, session_id=session, last=last))
     except APIConnectionError:
         click.secho("api connection error", fg="red")
-
+    except GetMcpToolsFailed as e:
+        click.secho(str(e), fg="red")
 
 async def _do_chat(session_id: str | None = None, last=False):
     async with get_agent() as agent:

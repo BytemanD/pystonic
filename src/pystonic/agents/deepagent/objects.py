@@ -1,3 +1,4 @@
+import getpass
 from pathlib import Path
 from typing import Literal
 
@@ -50,10 +51,10 @@ class ToolsEvent(BaseModel):
     output: ToolMessage | None = None
 
     def is_started(self):
-        return self.event == 'tool-started'
+        return self.event == "tool-started"
 
     def is_finished(self):
-            return self.event == 'tool-finished'
+        return self.event == "tool-finished"
 
     def name(self):
         if self.tool_name:
@@ -63,7 +64,7 @@ class ToolsEvent(BaseModel):
 
     def output_content(self):
         if not self.output:
-            return ''
+            return ""
         return self.output.content
 
 
@@ -71,9 +72,22 @@ class MessagesEvent(BaseModel):
     content: str | None = None
     additional_kwargs: dict | None = None
 
+    response_metadata: dict | None = None
+    tool_calls: list[dict] | None = None
+    usage_metadata: dict | None = None
+
     @property
     def reasoning_content(self):
-        return self.additional_kwargs and self.additional_kwargs.get('reasoning_content')
+        return self.additional_kwargs and self.additional_kwargs.get(
+            "reasoning_content"
+        )
+
+    @property
+    def finish_reason(self):
+        return self.response_metadata and self.response_metadata.get(
+            "finish_reason`"
+        )
+
 
 class RuntimeContext(BaseModel):
     providers: dict[str, LLMProviderConfig]
@@ -88,6 +102,8 @@ class RuntimeContext(BaseModel):
     workspace: Path = home_path()
     # permission
     allow_outside_workspace: bool = False
+
+    username: str = ""
 
     def add_tookkits(self, *toolkits: BaseToolkit):
         for toolkit in toolkits:

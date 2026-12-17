@@ -32,16 +32,18 @@ VerticalScroll {
 .user-msg {
     background: $primary 15%;
     border-left: thick $primary;
+    padding: 1 1;
+    margin: 1 0;
 }
 
 .ai-msg-reasoning {
     background: grey 10%;
-    margin: 1 6 1 4;
+    margin: 1 1 1 0;
 }
 
 .ai-msg {
     background: $surface 10%;
-    margin: 1 6 1 0;
+    margin: 1 1 1 0;
     padding: 0 2;
 }
 
