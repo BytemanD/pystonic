@@ -2,14 +2,9 @@ from fastmcp.server import create_proxy
 from loguru import logger
 
 from pystonic.common.conf import McpConfig
-from pystonic.mcp.nacos_manager import NacosMcpManager
+from pystonic.infra.nacos.objects import McpTool, NacosMcpServer
+from pystonic.infra.nacos.service import NacosService
 from pystonic.utils.system import get_first_non_loopback_ip
-
-TRANSPORT_MAP = {
-    "stdio": "stdio",
-    "sse": "mcp-sse",
-    "streamable-http": "mcp-streamable",
-}
 
 
 class NacosMCPProxy:
@@ -23,7 +18,7 @@ class NacosMCPProxy:
             version=conf.version,
             client_log_level=self.conf.proxy.client_log_level,
         )
-        self.nacos_manager = NacosMcpManager(self.conf.nacos)
+        self.nacos_manager = NacosService()
 
     async def async_run(self):
         logger.info("load tools of MCP backend ...")
@@ -38,14 +33,21 @@ class NacosMCPProxy:
         if not ip:
             raise ValueError("No non-loopback IP found")
 
-        await self.nacos_manager.register_mcp_to_nacos(
-            name=self.conf.name,
-            version=self.conf.version,
-            transport=self.conf.transport,
-            ip=ip,
-            port=self.conf.port,
-            tools=tools,
-            instructions=self.conf.instructions,
+        await self.nacos_manager.register_mcp_server(
+            NacosMcpServer(
+                ip=ip,
+                port=self.conf.port,
+                name=self.conf.name,
+                version=self.conf.version,
+                transport=self.conf.transport,
+                tools=[
+                    McpTool(
+                        name=x.name, description=x.description, inputSchema=x.parameters
+                    )
+                    for x in tools
+                ],
+                instructions=self.conf.instructions,
+            )
         )
 
         await self.backend.run_http_async(

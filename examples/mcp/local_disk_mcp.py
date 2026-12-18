@@ -1,15 +1,15 @@
 import asyncio
 
+from pystonic.infra.nacos.objects import McpTool, NacosMcpServer
+from pystonic.infra.nacos.service import NacosService
+from pystonic.infra.node.system import disk_usage, partitions
 from pystonic.mcp.app import MCPApp
-from pystonic.mcp.utils import register_to_nacos
-from pystonic.infra.node.system import partitions, disk_usage
 
 APP = MCPApp()
 
 
-
 @APP.tool()
-def get_disk_partitions(all_device = False):
+def get_disk_partitions(all_device=False):
     """获取磁盘分区信息
 
     Args:
@@ -20,7 +20,6 @@ def get_disk_partitions(all_device = False):
     """
 
     return partitions(all_device=all_device)
-
 
 
 @APP.tool()
@@ -36,8 +35,26 @@ def get_disk_usage(mountpoint: str):
 
     return disk_usage(mountpoint=mountpoint)
 
+
 async def main():
-    # await register_to_nacos(APP)
+    nacos_service = NacosService()
+    await nacos_service.register_mcp_server(
+        NacosMcpServer(
+            ip=APP.host,
+            port=APP.port,
+            name=APP.name,
+            version=APP.version,
+            instructions=APP.instructions,
+            transport=APP.transport,
+            metadata={"source": "FastMCP"},
+            tools=[
+                McpTool(
+                    name=x.name, description=x.description, inputSchema=x.parameters
+                )
+                for x in await APP.list_tools()
+            ],
+        )
+    )
     await APP.run_async()
 
 

@@ -16,7 +16,7 @@ from maintainer.common.ai_maintainer_client_config_builder import (
 from v2.nacos import ClientConfigBuilder, NacosNamingService, RegisterInstanceParam
 
 from pystonic.common.conf import CONF, NacosConfig
-from pystonic.mcp.app import MCPApp
+from pystonic.infra.nacos.objects import NacosMcpServer
 
 TRANSPORT_MAP = {
     "stdio": "stdio",
@@ -25,7 +25,7 @@ TRANSPORT_MAP = {
 }
 
 
-class NacosMcpManager:
+class NacosService:
     def __init__(self, conf: NacosConfig | None = None):
         self.conf = conf or CONF.nacos
         self.ai_client_config = (
@@ -49,17 +49,8 @@ class NacosMcpManager:
             .build()
         )
 
-    async def register_mcp_to_nacos(self, mcp_app: MCPApp):
-        service_name = f"{mcp_app.name}::{mcp_app.version}"
-
-        mcp_service = await NacosAIMaintainerService.create_mcp_service(
-            self.ai_client_config
-        )
-        naming_service = await NacosNamingService.create_naming_service(
-            self.client_config
-        )
-
-        mcp_type = TRANSPORT_MAP.get(mcp_app.transport)
+    async def register_mcp_server(self, mcp_server: NacosMcpServer):
+        service_name = f"{mcp_server.name}::{mcp_server.version}"
         endpoint_spec = McpEndpointSpec(
             type="REF",
             data={
@@ -68,37 +59,45 @@ class NacosMcpManager:
                 "namespaceId": self.conf.namespace,
             },
         )
+
+        mcp_service = await NacosAIMaintainerService.create_mcp_service(
+            self.ai_client_config
+        )
+        naming_service = await NacosNamingService.create_naming_service(
+            self.client_config
+        )
+
         server_basic_info = McpServerBasicInfo(
-            name=mcp_app.name,
-            versionDetail=ServerVersionDetail(version=mcp_app.version),
-            description=mcp_app.instructions or mcp_app.name,
-            protocol=mcp_type,
-            frontProtocol=mcp_type,
+            name=mcp_server.name,
+            versionDetail=ServerVersionDetail(version=mcp_server.version),
+            description=mcp_server.instructions or mcp_server.name,
+            protocol=mcp_server.protocol,
+            frontProtocol=mcp_server.protocol,
             remoteServerConfig=McpServerRemoteServiceConfig(exportPath="/mcp"),
+        )
+
+        mcp_tool_specification = McpToolSpecification(
+            tools=[
+                McpTool(
+                    name=tool.name,
+                    description=tool.description,
+                    inputSchema=tool.inputSchema,
+                    # outputSchema=tool.output_schema,
+                )
+                for tool in mcp_server.tools
+            ]
         )
 
         mcp_service_detail = None
         try:
             mcp_service_detail = await mcp_service.get_mcp_server_detail(
-                self.conf.namespace, mcp_app.name, mcp_app.version
+                self.conf.namespace, mcp_server.name, mcp_server.version
             )
         except Exception as e:  # noqa: BLE001
             logger.warning("get mcp server detail failed: {}", e)
         else:
             logger.info("mcp_service_detail: {}", mcp_service_detail.model_dump_json())
 
-        tools = await mcp_app.list_tools()
-        mcp_tool_specification = McpToolSpecification(
-            tools=[
-                McpTool(
-                    name=tool.name,
-                    description=tool.description,
-                    inputSchema=tool.parameters,
-                    # outputSchema=tool.output_schema,
-                )
-                for tool in tools
-            ]
-        )
         if mcp_service_detail:
             logger.info(
                 "mcp service exists, detail {}", mcp_service_detail.model_dump_json()
@@ -106,17 +105,17 @@ class NacosMcpManager:
             logger.info("update mcp server: {}")
             await mcp_service.update_mcp_server(
                 naming_service.namespace_id,
-                mcp_app.name,
+                mcp_server.name,
                 True,
                 server_basic_info,
                 mcp_tool_specification,
                 endpoint_spec,
             )
         else:
-            logger.info("create mcp server: {}", mcp_app.name)
+            logger.info("create mcp server: {}", mcp_server.name)
             await mcp_service.create_mcp_server(
                 naming_service.namespace_id,
-                mcp_app.name,
+                mcp_server.name,
                 server_basic_info,
                 mcp_tool_specification,
                 endpoint_spec,
@@ -125,16 +124,16 @@ class NacosMcpManager:
         register_instance_param = RegisterInstanceParam(
             group_name=self.conf.group_name,
             service_name=service_name,
-            ip=mcp_app.host,
-            port=mcp_app.port,
+            ip=mcp_server.ip,
+            port=mcp_server.port,
             ephemeral=True,
-            metadata={"source": f"pystonic-mcp-{mcp_app.version}"},
+            metadata={"source": f"pystonic-mcp-{mcp_server.version}"},
         )
         logger.info("register instance: {}", register_instance_param.model_dump_json())
         await naming_service.register_instance(request=register_instance_param)
 
         logger.info("subscribe ...")
-        asyncio.create_task(self._subscribe(mcp_service, mcp_app.name, mcp_app.version))
+        asyncio.create_task(self._subscribe(mcp_service, mcp_server.name, mcp_server.version))
 
     async def _subscribe(
         self, mcp_service: NacosAIMaintainerService, name: str, version: str
